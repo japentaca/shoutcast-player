@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -49,6 +50,7 @@ class RadioViewModel @Inject constructor(
 
     private var mediaControllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
+    private var lastPlaybackState: Int = Player.STATE_IDLE
 
     private val _playbackStatus = MutableStateFlow("Idle")
     val playbackStatus: StateFlow<String> = _playbackStatus.asStateFlow()
@@ -74,11 +76,18 @@ class RadioViewModel @Inject constructor(
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    updateStatus()
+                    val previousState = lastPlaybackState
+                    lastPlaybackState = playbackState
+                    updateStatus(previousState)
                 }
 
-                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    _playbackStatus.value = "Error: ${error.message}"
+                override fun onPlayerError(error: PlaybackException) {
+                    _playbackStatus.value = buildPlaybackErrorDiagnostic(error)
+                    Log.e(
+                        "SHOUTCAST",
+                        "Playback error code=${error.errorCodeName} station=${_currentStation.value?.name} url=${_currentStation.value?.urlResolved}",
+                        error
+                    )
                 }
 
                 override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) {
@@ -94,8 +103,22 @@ class RadioViewModel @Inject constructor(
         }, MoreExecutors.directExecutor())
     }
 
-    private fun updateStatus() {
+    private fun updateStatus(previousState: Int? = null) {
         mediaController?.let { player ->
+            player.playerError?.let {
+                _playbackStatus.value = buildPlaybackErrorDiagnostic(it)
+                return
+            }
+
+            if (
+                previousState == Player.STATE_BUFFERING &&
+                player.playbackState == Player.STATE_IDLE &&
+                _currentStation.value != null
+            ) {
+                _playbackStatus.value = "Idle after buffering (no explicit player error): likely station/server side"
+                return
+            }
+
             _playbackStatus.value = when (player.playbackState) {
                 Player.STATE_BUFFERING -> "Buffering..."
                 Player.STATE_ENDED -> "Ended"
@@ -104,6 +127,20 @@ class RadioViewModel @Inject constructor(
                 else -> "Unknown"
             }
         }
+    }
+
+    private fun buildPlaybackErrorDiagnostic(error: PlaybackException): String {
+        val detail = error.cause?.message ?: error.message ?: "No detail"
+        val category = when {
+            error.errorCodeName.contains("CLEARTEXT") || detail.contains("Cleartext", ignoreCase = true) -> "App policy (cleartext blocked)"
+            detail.contains("Response code: 30") -> "Station redirect/URL"
+            error.errorCodeName.startsWith("ERROR_CODE_IO_") -> "Radio/Network"
+            error.errorCodeName.startsWith("ERROR_CODE_DECODING_") -> "Decoding"
+            error.errorCodeName.startsWith("ERROR_CODE_PARSING_") -> "Stream format"
+            error.errorCodeName == "ERROR_CODE_TIMEOUT" -> "Timeout"
+            else -> "App/Unknown"
+        }
+        return "Error [$category] ${error.errorCodeName}: $detail"
     }
 
     fun loadTopStations() {
@@ -146,7 +183,9 @@ class RadioViewModel @Inject constructor(
 
     fun playStation(station: StationDto) {
         _currentStation.value = station
-        val mediaItem = MediaItem.fromUri(station.urlResolved)
+        _playbackStatus.value = "Connecting..."
+        val streamUrl = station.urlResolved.ifBlank { station.url }
+        val mediaItem = MediaItem.fromUri(streamUrl)
         mediaController?.setMediaItem(mediaItem)
         mediaController?.prepare()
         mediaController?.play()
