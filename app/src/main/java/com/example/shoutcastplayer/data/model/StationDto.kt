@@ -15,5 +15,6 @@ data class StationDto(
     @SerializedName("language") val language: String,
     @SerializedName("votes") val votes: Int,
     @SerializedName("codec") val codec: String,
-    @SerializedName("bitrate") val bitrate: Int
+    @SerializedName("bitrate") val bitrate: Int,
+    @SerializedName("lastcheckok") val lastCheckOk: Int = 1
 )

@@ -15,10 +15,22 @@ class RadioRepository @Inject constructor(
     private val favoritesDao: FavoritesDao
 ) {
 
+    private companion object {
+        const val MIN_PLAYABLE_BITRATE_KBPS = 64
+    }
+
+    private fun filterPlayableStations(stations: List<StationDto>): List<StationDto> {
+        return stations.filter { station ->
+            val streamUrl = station.urlResolved.ifBlank { station.url }
+            station.bitrate > MIN_PLAYABLE_BITRATE_KBPS &&
+                station.lastCheckOk == 1 &&
+                streamUrl.startsWith("https://", ignoreCase = true)
+        }
+    }
+
     suspend fun getTopStations(): Result<List<StationDto>> {
         return try {
-            val stations = api.getTopStations()
-                .filter { it.bitrate > 0 }
+            val stations = filterPlayableStations(api.getTopStations())
             Log.d("SHOUTCAST", "RadioRepository: Fetched ${stations.size} top stations (filtered)")
             Result.success(stations)
         } catch (e: Exception) {
@@ -29,8 +41,7 @@ class RadioRepository @Inject constructor(
 
     suspend fun getStationsByTag(tag: String): Result<List<StationDto>> {
         return try {
-            val stations = api.getStationsByTag(tag)
-                .filter { it.bitrate > 0 }
+            val stations = filterPlayableStations(api.getStationsByTag(tag))
             Result.success(stations)
         } catch (e: Exception) {
             Result.failure(e)
@@ -39,8 +50,7 @@ class RadioRepository @Inject constructor(
 
     suspend fun searchStations(name: String): Result<List<StationDto>> {
         return try {
-            val stations = api.searchStations(name)
-                .filter { it.bitrate > 0 }
+            val stations = filterPlayableStations(api.searchStations(name))
             Result.success(stations)
         } catch (e: Exception) {
             Result.failure(e)

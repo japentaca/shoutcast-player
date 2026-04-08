@@ -15,8 +15,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // We use 'de1.api.radio-browser.info' as it is currently the most stable mirror.
-    private const val BASE_URL = "https://de1.api.radio-browser.info/"
+    // Use the global entrypoint so requests can be routed to available mirrors.
+    private const val BASE_URL = "https://all.api.radio-browser.info/"
 
     @Provides
     @Singleton
