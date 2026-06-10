@@ -1,6 +1,5 @@
 package com.example.shoutcastplayer.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -9,40 +8,46 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80,
-    background = DeepPurple,
-    surface = DarkSurface
+    primary = RadioOrange,
+    onPrimary = Color.White,
+    secondary = RadioTeal,
+    onSecondary = Color(0xFF0A0E27),
+    tertiary = RadioAmber,
+    onTertiary = Color(0xFF0A0E27),
+    background = MidnightBlue,
+    onBackground = Color(0xFFE8EAF0),
+    surface = DeepNavy,
+    onSurface = Color(0xFFE8EAF0),
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = Color(0xFFB0B8CC),
+    error = Color(0xFFEF4444),
+    onError = Color.White
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = RadioOrangeLight,
     onPrimary = Color.White,
+    secondary = RadioTealLight,
     onSecondary = Color.White,
+    tertiary = RadioAmberLight,
     onTertiary = Color.White,
+    background = WarmWhite,
     onBackground = Color(0xFF1C1B1F),
+    surface = SurfaceLight,
     onSurface = Color(0xFF1C1B1F),
-    */
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = Color(0xFF5C5B60),
+    error = Color(0xFFDC2626),
+    onError = Color.White
 )
 
 @Composable
 fun ShoutcastPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -53,14 +58,6 @@ fun ShoutcastPlayerTheme(
         }
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
-    }
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkTheme
-        }
     }
 
     MaterialTheme(

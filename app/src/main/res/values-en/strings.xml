@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Shoutcast Player</string>
+
+    <!-- Home / Top bar -->
+    <string name="home_title">Shoutcast Player</string>
+    <string name="cd_now_playing">Now Playing</string>
+    <string name="cd_categories">Categories</string>
+    <string name="cd_favorites">Favorites</string>
+    <string name="search_placeholder">Search stations or genres…</string>
+    <string name="filter_chip_search">Searching: %1$s</string>
+    <string name="filter_chip_tag">Filtering by: %1$s</string>
+    <string name="filter_clear">Clear</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Browse Styles</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_expand">Expand</string>
+    <string name="cd_collapse">Collapse</string>
+    <string name="stations_count">%1$d stations</string>
+
+    <!-- Bucket titles shown in the categories tree -->
+    <string name="bucket_music">Music</string>
+    <string name="bucket_info">News &amp; Talk</string>
+    <string name="bucket_religion">Religion &amp; Spirituality</string>
+    <string name="bucket_decades">Decades &amp; Retro</string>
+    <string name="bucket_languages">Languages &amp; Regions</string>
+    <string name="bucket_lifestyle">Culture &amp; Lifestyle</string>
+    <string name="bucket_other">Other</string>
+
+    <!-- Favorites -->
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_empty">No favorites yet. Tap the heart on a station to add one.</string>
+
+    <!-- Player -->
+    <string name="player_title">Now Playing</string>
+    <string name="player_no_station">No station selected</string>
+    <string name="cd_favorite">Favorite</string>
+    <string name="cd_favorite_on">Remove from favorites</string>
+    <string name="cd_favorite_off">Add to favorites</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_stop">Stop</string>
+
+    <!-- Playback status (user-visible) -->
+    <string name="playback_idle">Idle</string>
+    <string name="playback_connecting">Connecting…</string>
+    <string name="playback_buffering">Buffering…</string>
+    <string name="playback_playing">Playing</string>
+    <string name="playback_paused">Paused</string>
+    <string name="playback_ended">Ended</string>
+    <string name="playback_error_generic">Cannot play this station</string>
+    <string name="playback_error_unreachable">Station unavailable</string>
+    <string name="playback_error_format">Unsupported audio format</string>
+    <string name="playback_error_network">Network error</string>
+    <string name="playback_error_timeout">Connection timed out</string>
+
+    <!-- Media notification channel -->
+    <string name="radio_channel_name">Radio playback</string>
+
+    <!-- Generic list states -->
+    <string name="state_loading">Loading…</string>
+    <string name="state_retry">Retry</string>
+    <string name="state_error_generic">Could not load the information</string>
+    <string name="state_error_network">No internet connection</string>
+    <string name="state_empty_search">No stations found for your search</string>
+    <string name="state_empty_categories">No categories available</string>
+</resources>

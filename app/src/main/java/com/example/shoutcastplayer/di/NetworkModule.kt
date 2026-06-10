@@ -1,5 +1,6 @@
 package com.example.shoutcastplayer.di
 
+import com.example.shoutcastplayer.BuildConfig
 import com.example.shoutcastplayer.data.api.RadioBrowserApi
 import dagger.Module
 import dagger.Provides
@@ -9,24 +10,35 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    // Use the global entrypoint so requests can be routed to available mirrors.
     private const val BASE_URL = "https://all.api.radio-browser.info/"
 
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
         }
+        val userAgent = "ShoutcastPlayer/0.1 (https://github.com/anomalyco/opencode)"
         return OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                chain.proceed(chain.request().newBuilder().header("User-Agent", userAgent).build())
+            }
             .addInterceptor(logging)
             .retryOnConnectionFailure(true)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(60, TimeUnit.SECONDS)
             .build()
     }
 

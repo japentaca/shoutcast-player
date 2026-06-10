@@ -11,6 +11,7 @@ data class StationDto(
     @SerializedName("favicon") val favicon: String,
     @SerializedName("tags") val tags: String,
     @SerializedName("country") val country: String,
+    @SerializedName("countrycode") val countrycode: String? = null,
     @SerializedName("state") val state: String,
     @SerializedName("language") val language: String,
     @SerializedName("votes") val votes: Int,

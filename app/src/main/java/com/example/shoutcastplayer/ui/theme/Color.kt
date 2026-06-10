@@ -2,15 +2,18 @@ package com.example.shoutcastplayer.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Dark scheme — radio dial glow over deep midnight blue
+val RadioOrange = Color(0xFFFF8C42)
+val RadioTeal = Color(0xFF2DD4BF)
+val RadioAmber = Color(0xFFFBBF24)
+val MidnightBlue = Color(0xFF0A0E27)
+val DeepNavy = Color(0xFF161B3A)
+val SurfaceVariantDark = Color(0xFF242B4A)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
-
-// Custom Palette
-val DeepPurple = Color(0xFF120024)
-val VibrantTeal = Color(0xFF00E5FF)
-val DarkSurface = Color(0xFF1E1E1E)
+// Light scheme — warm, paper-like background
+val RadioOrangeLight = Color(0xFFE05D20)
+val RadioTealLight = Color(0xFF0D9488)
+val RadioAmberLight = Color(0xFFD97706)
+val WarmWhite = Color(0xFFFFFBFA)
+val SurfaceLight = Color(0xFFFFFFFF)
+val SurfaceVariantLight = Color(0xFFF3F0EE)

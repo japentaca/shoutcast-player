@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -20,6 +19,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -39,24 +39,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.example.shoutcastplayer.ui.viewmodel.RadioViewModel
+import com.example.shoutcastplayer.R
+import com.example.shoutcastplayer.ui.LocalAppImageLoader
+import com.example.shoutcastplayer.ui.viewmodel.FavoritesViewModel
+import com.example.shoutcastplayer.ui.viewmodel.PlaybackUiState
+import com.example.shoutcastplayer.ui.viewmodel.PlayerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
-    viewModel: RadioViewModel,
+    playerViewModel: PlayerViewModel,
+    favoritesViewModel: FavoritesViewModel,
     navController: NavController
 ) {
-    val currentStation by viewModel.currentStation.collectAsState()
-    val isPlaying by viewModel.isPlaying.collectAsState()
-    val favorites by viewModel.favorites.collectAsState()
-    val metadata by viewModel.metadata.collectAsState()
+    val currentStation by playerViewModel.currentStation.collectAsState()
+    val isPlaying by playerViewModel.isPlaying.collectAsState()
+    val favorites by favoritesViewModel.favorites.collectAsState()
+    val metadata by playerViewModel.metadata.collectAsState()
+    val playbackUiState by playerViewModel.playbackUiState.collectAsState()
 
     val isFavorite = currentStation?.let { station ->
         favorites.any { it.stationUuid == station.stationUuid }
@@ -65,10 +72,10 @@ fun PlayerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Now Playing") },
+                title = { Text(stringResource(R.string.player_title)) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -87,13 +94,14 @@ fun PlayerScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Album Art / Station Logo
+            val imageLoader = LocalAppImageLoader.current
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(currentStation?.favicon)
                     .crossfade(true)
                     .error(android.R.drawable.ic_menu_report_image)
                     .build(),
+                imageLoader = imageLoader,
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
@@ -105,17 +113,16 @@ fun PlayerScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Station Info
             Text(
-                text = currentStation?.name ?: "No Station Selected",
+                text = currentStation?.name ?: stringResource(R.string.player_no_station),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground
             )
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Text(
                 text = currentStation?.tags ?: "",
                 style = MaterialTheme.typography.bodyMedium,
@@ -125,7 +132,6 @@ fun PlayerScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Now Playing Metadata
             metadata?.let {
                 Text(
                     text = it,
@@ -137,36 +143,45 @@ fun PlayerScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            val status by viewModel.playbackStatus.collectAsState()
+            val uiState = playbackUiState
+            val isError = uiState is PlaybackUiState.Error
+            val statusText = stringResource(
+                when (uiState) {
+                    PlaybackUiState.Idle -> R.string.playback_idle
+                    PlaybackUiState.Connecting -> R.string.playback_connecting
+                    PlaybackUiState.Buffering -> R.string.playback_buffering
+                    PlaybackUiState.Playing -> R.string.playback_playing
+                    PlaybackUiState.Paused -> R.string.playback_paused
+                    PlaybackUiState.Ended -> R.string.playback_ended
+                    is PlaybackUiState.Error -> uiState.messageRes
+                }
+            )
             Text(
-                text = status,
+                text = statusText,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (status.startsWith("Error")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Favorite Button
                 IconButton(
-                    onClick = { currentStation?.let { viewModel.toggleFavorite(it) } },
+                    onClick = { currentStation?.let { favoritesViewModel.toggleFavorite(it) } },
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorite",
+                        contentDescription = stringResource(R.string.cd_favorite),
                         tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                // Play/Pause Button
                 FilledIconButton(
-                    onClick = { viewModel.togglePlayPause() },
+                    onClick = { playerViewModel.togglePlayPause() },
                     modifier = Modifier.size(80.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary
@@ -174,13 +189,21 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        contentDescription = if (isPlaying) stringResource(R.string.cd_pause) else stringResource(R.string.cd_play),
                         modifier = Modifier.size(40.dp)
                     )
                 }
-                
-                // Placeholder for balance or other control
-                Spacer(modifier = Modifier.size(48.dp))
+
+                IconButton(
+                    onClick = { playerViewModel.stop() },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Stop,
+                        contentDescription = stringResource(R.string.cd_stop),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
     }

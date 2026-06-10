@@ -15,6 +15,9 @@ interface FavoritesDao {
     @Query("SELECT * FROM favorites WHERE stationUuid = :uuid")
     suspend fun getFavoriteById(uuid: String): FavoriteStation?
 
+    @Query("SELECT * FROM favorites WHERE stationUuid = :uuid")
+    fun observeFavoriteById(uuid: String): Flow<FavoriteStation?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFavorite(station: FavoriteStation)
 

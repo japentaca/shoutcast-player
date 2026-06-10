@@ -31,16 +31,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.shoutcastplayer.R
 import com.example.shoutcastplayer.data.model.TagDto
+import com.example.shoutcastplayer.data.repository.Bucket
+import com.example.shoutcastplayer.data.repository.Tags
+import com.example.shoutcastplayer.ui.components.EmptyState
+import com.example.shoutcastplayer.ui.components.ErrorState
+import com.example.shoutcastplayer.ui.components.LoadingState
 import com.example.shoutcastplayer.ui.navigation.Screen
-import com.example.shoutcastplayer.ui.viewmodel.RadioViewModel
-import java.text.Normalizer
+import com.example.shoutcastplayer.ui.viewmodel.LoadState
+import com.example.shoutcastplayer.ui.viewmodel.StationListViewModel
 
 private data class CategoryNode(
     val key: String,
     val title: String,
+    val bucketKey: Bucket? = null,
     val tag: TagDto? = null,
     val children: List<CategoryNode> = emptyList()
 )
@@ -48,6 +56,7 @@ private data class CategoryNode(
 private data class MutableCategoryNode(
     val key: String,
     val title: String,
+    val bucketKey: Bucket? = null,
     var tag: TagDto? = null,
     val children: MutableMap<String, MutableCategoryNode> = linkedMapOf()
 )
@@ -73,70 +82,16 @@ private fun sortKey(title: String): Pair<Int, String> {
 }
 
 private val bucketOrder = listOf(
-    "Musica",
-    "Informacion y Debate",
-    "Religion y Espiritualidad",
-    "Decadas y Retro",
-    "Idiomas y Regiones",
-    "Cultura y Estilo de Vida",
-    "Otros"
+    Bucket.MUSIC,
+    Bucket.INFO,
+    Bucket.RELIGION,
+    Bucket.DECADES,
+    Bucket.LANGUAGES,
+    Bucket.LIFESTYLE,
+    Bucket.OTHER
 )
 
 private val bucketOrderMap = bucketOrder.withIndex().associate { it.value to it.index }
-
-private val musicKeywords = listOf(
-    "music", "musica", "rock", "pop", "jazz", "blues", "clasica", "classical", "metal",
-    "rap", "hip hop", "hiphop", "reggae", "latin", "salsa", "bachata", "cumbia", "country",
-    "folk", "indie", "punk", "electronic", "dance", "house", "techno", "trance", "ambient",
-    "soul", "rnb", "disco", "kpop", "jpop", "hits", "top 40", "top40"
-)
-
-private val infoKeywords = listOf(
-    "news", "noticias", "talk", "debate", "sports", "deportes", "politica", "politics",
-    "economy", "business", "trafico", "traffic", "weather", "clima"
-)
-
-private val religionKeywords = listOf(
-    "christian", "cristiana", "catolica", "catholic", "gospel", "religion", "religiosa",
-    "islam", "quran", "bible", "worship", "evangel"
-)
-
-private val languageRegionKeywords = listOf(
-    "espanol", "spanish", "english", "french", "francais", "deutsch", "german", "italian",
-    "portugues", "portuguese", "arabic", "hindi", "turkish", "latino", "brasil", "mexico",
-    "argentina", "colombia", "chile", "peru", "usa", "uk"
-)
-
-private val lifestyleKeywords = listOf(
-    "comedy", "humor", "kids", "children", "infantil", "culture", "cultura", "education",
-    "educacion", "community", "comunidad", "entretenimiento", "entertainment"
-)
-
-private val decadeTagRegex = Regex("\\b(?:\\d{2}s|\\d{4}s?)\\b")
-
-private fun normalizeText(text: String): String {
-    val lowerText = text.lowercase()
-    val decomposed = Normalizer.normalize(lowerText, Normalizer.Form.NFD)
-    return decomposed.replace(Regex("\\p{M}+"), "")
-}
-
-private fun containsAnyKeyword(text: String, keywords: List<String>): Boolean {
-    return keywords.any { keyword -> text.contains(keyword) }
-}
-
-private fun bucketForTag(tagName: String): String {
-    val normalized = normalizeText(tagName)
-
-    return when {
-        decadeTagRegex.containsMatchIn(normalized) || normalized.contains("retro") || normalized.contains("oldies") -> "Decadas y Retro"
-        containsAnyKeyword(normalized, religionKeywords) -> "Religion y Espiritualidad"
-        containsAnyKeyword(normalized, infoKeywords) -> "Informacion y Debate"
-        containsAnyKeyword(normalized, musicKeywords) -> "Musica"
-        containsAnyKeyword(normalized, languageRegionKeywords) -> "Idiomas y Regiones"
-        containsAnyKeyword(normalized, lifestyleKeywords) -> "Cultura y Estilo de Vida"
-        else -> "Otros"
-    }
-}
 
 private fun splitCategoryName(rawName: String): List<String> {
     val trimmed = rawName.trim()
@@ -160,7 +115,8 @@ private fun buildCategoryTree(tags: List<TagDto>): List<CategoryNode> {
         }
 
         val normalizedSegments = splitCategoryName(tag.name).ifEmpty { listOf(tag.name.trim()) }
-        val segments = listOf(bucketForTag(tag.name)) + normalizedSegments
+        val bucketKey = Tags.bucket(tag.name)
+        val segments = listOf(bucketKey.name) + normalizedSegments
 
         var currentNode = root
         var path = ""
@@ -170,7 +126,11 @@ private fun buildCategoryTree(tags: List<TagDto>): List<CategoryNode> {
             val normalizedKey = path.lowercase()
 
             val childNode = currentNode.children.getOrPut(normalizedKey) {
-                MutableCategoryNode(key = normalizedKey, title = segment)
+                MutableCategoryNode(
+                    key = normalizedKey,
+                    title = segment,
+                    bucketKey = if (index == 0) bucketKey else null
+                )
             }
 
             if (index == segments.lastIndex) {
@@ -184,7 +144,7 @@ private fun buildCategoryTree(tags: List<TagDto>): List<CategoryNode> {
     fun toImmutable(node: MutableCategoryNode): List<CategoryNode> {
         val sortedChildren = if (node.key.isEmpty()) {
             node.children.values.sortedWith(
-                compareBy<MutableCategoryNode> { bucketOrderMap[it.title] ?: Int.MAX_VALUE }
+                compareBy<MutableCategoryNode> { bucketOrderMap[it.bucketKey] ?: Int.MAX_VALUE }
                     .thenBy { sortKey(it.title).first }
                     .thenBy { sortKey(it.title).second }
             )
@@ -200,6 +160,7 @@ private fun buildCategoryTree(tags: List<TagDto>): List<CategoryNode> {
                 CategoryNode(
                     key = child.key,
                     title = child.title,
+                    bucketKey = child.bucketKey,
                     tag = child.tag,
                     children = toImmutable(child)
                 )
@@ -207,6 +168,22 @@ private fun buildCategoryTree(tags: List<TagDto>): List<CategoryNode> {
     }
 
     return toImmutable(root)
+}
+
+@Composable
+private fun bucketTitle(key: Bucket): String = when (key) {
+    Bucket.MUSIC -> stringResource(R.string.bucket_music)
+    Bucket.INFO -> stringResource(R.string.bucket_info)
+    Bucket.RELIGION -> stringResource(R.string.bucket_religion)
+    Bucket.DECADES -> stringResource(R.string.bucket_decades)
+    Bucket.LANGUAGES -> stringResource(R.string.bucket_languages)
+    Bucket.LIFESTYLE -> stringResource(R.string.bucket_lifestyle)
+    Bucket.OTHER -> stringResource(R.string.bucket_other)
+}
+
+@Composable
+private fun nodeTitle(node: CategoryNode): String {
+    return node.bucketKey?.let { bucketTitle(it) } ?: node.title
 }
 
 private fun flattenCategoryTree(
@@ -227,10 +204,11 @@ private fun flattenCategoryTree(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriesScreen(
-    viewModel: RadioViewModel,
+    stationListViewModel: StationListViewModel,
     navController: NavController
 ) {
-    val tags by viewModel.tags.collectAsState()
+    val tags by stationListViewModel.tags.collectAsState()
+    val tagsLoadState by stationListViewModel.tagsLoadState.collectAsState()
     val categoryTree = remember(tags) { buildCategoryTree(tags) }
     var expandedKeys by remember { mutableStateOf(emptySet<String>()) }
     val visibleRows = remember(categoryTree, expandedKeys) {
@@ -238,94 +216,108 @@ fun CategoriesScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.loadTags()
+        stationListViewModel.loadTags()
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Browse Styles") },
+                title = { Text(stringResource(R.string.categories_title)) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 }
             )
         }
     ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            items(visibleRows, key = { it.node.key }) { row ->
-                val node = row.node
-                val hasChildren = node.children.isNotEmpty()
-                val isExpanded = expandedKeys.contains(node.key)
+        when (val state = tagsLoadState) {
+            is LoadState.Loading -> LoadingState(modifier = Modifier.padding(paddingValues))
+            is LoadState.Error -> ErrorState(
+                message = state.message.ifBlank { stringResource(R.string.state_error_generic) },
+                onRetry = { stationListViewModel.retryTags() },
+                modifier = Modifier.padding(paddingValues)
+            )
+            is LoadState.Empty -> EmptyState(
+                message = stringResource(R.string.state_empty_categories),
+                modifier = Modifier.padding(paddingValues)
+            )
+            is LoadState.Content -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                items(visibleRows, key = { it.node.key }) { row ->
+                    val node = row.node
+                    val hasChildren = node.children.isNotEmpty()
+                    val isExpanded = expandedKeys.contains(node.key)
+                    val displayTitle = nodeTitle(node)
 
-                val toggleExpand = {
-                    expandedKeys = if (isExpanded) {
-                        expandedKeys - node.key
-                    } else {
-                        expandedKeys + node.key
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            when {
-                                node.tag != null -> {
-                                    viewModel.getStationsByTag(node.tag.name)
-                                    navController.navigate(Screen.Home.route) {
-                                        popUpTo(Screen.Home.route) { inclusive = true }
-                                    }
-                                }
-
-                                hasChildren -> toggleExpand()
-                            }
+                    val toggleExpand = {
+                        expandedKeys = if (isExpanded) {
+                            expandedKeys - node.key
+                        } else {
+                            expandedKeys + node.key
                         }
-                        .padding(
-                            start = (16 + (row.depth * 16)).dp,
-                            top = 12.dp,
-                            end = 16.dp,
-                            bottom = 12.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (hasChildren) {
-                        IconButton(
-                            onClick = toggleExpand,
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isExpanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
-                                contentDescription = if (isExpanded) "Collapse" else "Expand"
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                when {
+                                    node.tag != null -> {
+                                        stationListViewModel.getStationsByTag(node.tag.name)
+                                        navController.navigate(Screen.Home.route) {
+                                            popUpTo(Screen.Home.route) { inclusive = true }
+                                        }
+                                    }
+
+                                    hasChildren -> toggleExpand()
+                                }
+                            }
+                            .padding(
+                                start = (16 + (row.depth * 16)).dp,
+                                top = 12.dp,
+                                end = 16.dp,
+                                bottom = 12.dp
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (hasChildren) {
+                            IconButton(
+                                onClick = toggleExpand,
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+                                    contentDescription = if (isExpanded) stringResource(R.string.cd_collapse) else stringResource(R.string.cd_expand)
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(24.dp))
+                        }
+
+                        Text(
+                            text = displayTitle,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp)
+                        )
+
+                        node.tag?.let { tag ->
+                            Text(
+                                text = stringResource(R.string.stations_count, tag.stationCount),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    } else {
-                        Spacer(modifier = Modifier.width(24.dp))
-                    }
-
-                    Text(
-                        text = node.title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 8.dp)
-                    )
-
-                    node.tag?.let { tag ->
-                        Text(
-                            text = "${tag.stationCount} stations",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }

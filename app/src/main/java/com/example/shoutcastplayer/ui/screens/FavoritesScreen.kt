@@ -1,6 +1,5 @@
 package com.example.shoutcastplayer.ui.screens
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,69 +18,83 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
-import com.example.shoutcastplayer.data.model.StationDto
+
+import com.example.shoutcastplayer.R
+import com.example.shoutcastplayer.data.db.FavoriteStation
+import com.example.shoutcastplayer.ui.components.EmptyState
 import com.example.shoutcastplayer.ui.components.StationItem
 import com.example.shoutcastplayer.ui.navigation.Screen
-import com.example.shoutcastplayer.ui.viewmodel.RadioViewModel
+import com.example.shoutcastplayer.ui.viewmodel.FavoritesViewModel
+import com.example.shoutcastplayer.ui.viewmodel.PlayerViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
-    viewModel: RadioViewModel,
+    favoritesViewModel: FavoritesViewModel,
+    playerViewModel: PlayerViewModel,
     navController: NavController
 ) {
-    val favorites by viewModel.favorites.collectAsState()
+    val favorites by favoritesViewModel.favorites.collectAsState()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Favorites") },
+                title = { Text(stringResource(R.string.favorites_title)) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         }
     ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            items(favorites) { favorite ->
-                // Convert FavoriteStation to StationDto for reuse (or create a mapper)
-                // For MVP simplicity, we construct Dto here. Ideally, use a Mapper.
-                val stationDto = StationDto(
-                    stationUuid = favorite.stationUuid,
-                    name = favorite.name,
-                    url = favorite.url,
-                    urlResolved = favorite.url,
-                    homepage = favorite.homepage,
-                    favicon = favorite.favicon,
-                    tags = favorite.tags,
-                    country = favorite.country,
-                    state = "",
-                    language = "",
-                    votes = 0,
-                    codec = "",
-                    bitrate = favorite.bitrate
-                )
-                
-                StationItem(
-                    station = stationDto,
-                    onClick = {
-                        viewModel.playStation(stationDto)
-                        navController.navigate(Screen.Player.route)
-                    }
-                )
+        if (favorites.isEmpty()) {
+            EmptyState(
+                message = stringResource(R.string.favorites_empty),
+                modifier = Modifier.padding(paddingValues)
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                items(favorites) { favorite ->
+                    StationItem(
+                        station = favorite.toStationItemModel(),
+                        onClick = {
+                            playerViewModel.playFavorite(favorite.stationUuid)
+                            navController.navigate(Screen.Player.route)
+                        }
+                    )
+                }
             }
         }
     }
 }
+
+private fun FavoriteStation.toStationItemModel(): com.example.shoutcastplayer.data.model.StationDto =
+    com.example.shoutcastplayer.data.model.StationDto(
+        stationUuid = stationUuid,
+        name = name,
+        url = urlRaw.orEmpty(),
+        urlResolved = url,
+        homepage = homepage.orEmpty(),
+        favicon = favicon.orEmpty(),
+        tags = tags.orEmpty(),
+        country = country.orEmpty(),
+        countrycode = null,
+        state = state.orEmpty(),
+        language = language.orEmpty(),
+        votes = 0,
+        codec = codec.orEmpty(),
+        bitrate = bitrate,
+        lastCheckOk = if (lastCheckedOk == true) 1 else 0
+    )

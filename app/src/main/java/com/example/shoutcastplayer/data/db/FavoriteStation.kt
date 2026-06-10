@@ -8,9 +8,14 @@ data class FavoriteStation(
     @PrimaryKey val stationUuid: String,
     val name: String,
     val url: String,
-    val homepage: String,
-    val favicon: String,
-    val tags: String,
-    val country: String,
-    val bitrate: Int
+    val urlRaw: String? = null,
+    val homepage: String? = null,
+    val favicon: String? = null,
+    val tags: String? = null,
+    val country: String? = null,
+    val bitrate: Int = 0,
+    val codec: String? = null,
+    val language: String? = null,
+    val state: String? = null,
+    val lastCheckedOk: Boolean? = null
 )
