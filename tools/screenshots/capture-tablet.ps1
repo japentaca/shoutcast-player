@@ -30,7 +30,11 @@ function Press { param([string]$Code) Invoke-Adb shell input keyevent $Code; Wai
 function Capture {
     param([string]$Name)
     $path = Join-Path $OutDir "$Name.png"
-    & adb @($script:Dev) exec-out screencap -p > $path
+    Invoke-Adb shell screencap -p /sdcard/.capture.png
+    $prevErr = $ErrorActionPreference; $ErrorActionPreference = 'SilentlyContinue'
+    & adb @($script:Dev) pull /sdcard/.capture.png $path 2>&1 | Out-Null
+    $ErrorActionPreference = $prevErr
+    Invoke-Adb shell rm /sdcard/.capture.png
     $bytes = (Get-Item $path).Length
     Write-Host "  -> $Name.png  ($([math]::Round($bytes/1KB)) KB, ${global:ScreenW}x${global:ScreenH})"
 }
