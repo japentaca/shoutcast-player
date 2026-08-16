@@ -7,6 +7,7 @@
     <string name="cd_now_playing">Now Playing</string>
     <string name="cd_categories">Categories</string>
     <string name="cd_favorites">Favorites</string>
+    <string name="cd_more_options">More options</string>
     <string name="search_placeholder">Search stations or genres…</string>
     <string name="filter_chip_search">Searching: %1$s</string>
     <string name="filter_chip_tag">Filtering by: %1$s</string>
@@ -65,4 +66,22 @@
     <string name="state_error_network">No internet connection</string>
     <string name="state_empty_search">No stations found for your search</string>
     <string name="state_empty_categories">No categories available</string>
+
+    <!-- Blacklist -->
+    <string name="blacklist_title">Blocked stations</string>
+    <string name="cd_blacklist">Blocked stations</string>
+    <string name="cd_block">Block</string>
+    <string name="cd_unblock">Unblock</string>
+    <string name="cd_retry">Retry</string>
+    <string name="blacklist_empty">No blocked stations</string>
+    <string name="blacklist_snackbar_added">Station blocked</string>
+    <string name="blacklist_snackbar_undo">Undo</string>
+    <string name="blacklist_snackbar_removed">Station unblocked</string>
+    <string name="blacklist_snackbar_retry_failed">Still not working</string>
+    <string name="blacklist_snackbar_blocked_playback">This station is blocked</string>
+    <string name="blacklist_block_dialog_title">Block this station?</string>
+    <string name="blacklist_block_dialog_text">"%1$s" will no longer appear in the lists. You can unblock it from the menu.</string>
+    <string name="blacklist_block_dialog_confirm">Block</string>
+    <string name="blacklist_block_dialog_cancel">Cancel</string>
+    <string name="blacklist_banner_current">This station is on the block list</string>
 </resources>

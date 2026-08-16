@@ -7,7 +7,7 @@
 - The gradle-wrapper.jar was manually installed; no `gradle wrapper` task expected
 
 ## Project structure
-- **Single-module** Android app (`:app` only), package `com.example.shoutcastplayer`
+- **Single-module** Android app (`:app` only), package `dev.jape.shoutcastplayer`
 - **Version catalog**: all dependency versions live in `gradle/libs.versions.toml`
 - **KSP** for annotation processing (Room + Hilt), NOT kapt
 - **Compose compiler**: version `1.5.8` set in `app/build.gradle.kts` composeOptions, NOT via Kotlin compiler plugin

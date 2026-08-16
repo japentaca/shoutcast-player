@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Política de Privacidad — Shoutcast Player</title>
+    <meta name="description" content="Política de privacidad de Shoutcast Player, aplicación de reproducción de radios por streaming.">
+    <style>
+        :root {
+            color-scheme: light dark;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem;
+            color: #1a1a1a;
+            background: #ffffff;
+        }
+        h1 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+        h2 { font-size: 1.2rem; margin-top: 2rem; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.3rem; }
+        .updated { color: #666; font-size: 0.95rem; margin-top: 0; }
+        p, li { font-size: 1rem; }
+        ul { padding-left: 1.25rem; }
+        a { color: #0b66c3; }
+        @media (prefers-color-scheme: dark) {
+            body { color: #e6e6e6; background: #121212; }
+            h2 { border-bottom-color: #2a2a2a; }
+            a { color: #6ea8fe; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Política de Privacidad — Shoutcast Player</h1>
+    <p class="updated">Última actualización: 12 de junio de 2026</p>
+
+    <h2>1. Identidad del responsable</h2>
+    <p>Shoutcast Player (en adelante, "la App") es una aplicación móvil desarrollada por <strong>[Nombre o empresa del desarrollador]</strong> (en adelante, "el Desarrollador"), con domicilio en <strong>[Tu dirección]</strong> y correo de contacto <strong>[tu-email@dominio.com]</strong>.</p>
+
+    <h2>2. Datos que NO recopilamos</h2>
+    <p>Shoutcast Player NO recopila, almacena en servidores propios, ni comparte con terceros:</p>
+    <ul>
+        <li>Datos personales identificables (nombre, correo electrónico, teléfono, dirección postal).</li>
+        <li>Ubicación del dispositivo.</li>
+        <li>Identificadores publicitarios o de seguimiento.</li>
+        <li>Datos de uso, analítica o telemetría.</li>
+        <li>Contactos, calendario, fotos, micrófono, cámara u otros sensores del dispositivo.</li>
+        <li>Listado de aplicaciones instaladas u otra información del sistema.</li>
+    </ul>
+    <p>No se utilizan servicios de analítica (Google Analytics, Firebase, etc.), redes publicitarias, crash reporting remoto, ni SDKs de seguimiento o perfilado.</p>
+
+    <h2>3. Datos que la App maneja (exclusivamente en el dispositivo)</h2>
+    <p>Toda la información que la App utiliza permanece exclusivamente en tu dispositivo y se elimina al desinstalarla:</p>
+    <ul>
+        <li><strong>Favoritos y lista negra</strong>: nombre, URL e icono de las emisoras que tú marcas. Se guardan en una base de datos SQLite local gestionada con Room.</li>
+        <li><strong>Última emisora reproducida</strong>: para reanudar la reproducción al reabrir la App. Se guarda en DataStore local.</li>
+        <li><strong>Caché en memoria</strong>: listado de emisoras y categorías obtenido de la API pública Radio Browser. Se conserva únicamente mientras la App está en uso.</li>
+    </ul>
+    <p>Estos datos <strong>nunca salen de tu dispositivo</strong> y no se sincronizan con ningún servidor.</p>
+
+    <h2>4. Conexiones a internet</h2>
+    <p>La App realiza las siguientes conexiones a internet, todas necesarias para su funcionamiento:</p>
+    <ul>
+        <li><strong>Radio Browser API</strong> (<a href="https://www.radio-browser.info/">https://www.radio-browser.info/</a>): servicio público y gratuito que provee el listado de emisoras, categorías y metadatos. Las peticiones se realizan de forma anónima; no se transmiten datos personales ni identificadores de usuario.</li>
+        <li><strong>Servidores de streaming de las emisoras</strong>: la App se conecta directamente a la URL de audio de la emisora que elijas reproducir. Cada operador de radio puede registrar la dirección IP del cliente como parte del funcionamiento habitual de cualquier streaming público por HTTP/HTTPS.</li>
+    </ul>
+
+    <h2>5. Reproducción en segundo plano</h2>
+    <p>La App utiliza un servicio en primer plano (Foreground Service) para mantener la reproducción de audio cuando no está en primer plano. Este servicio se detiene automáticamente al pausar, detener la reproducción o cerrar la App.</p>
+
+    <h2>6. Permisos del sistema</h2>
+    <p>La App solicita los siguientes permisos, todos ellos relacionados con su funcionalidad:</p>
+    <ul>
+        <li><strong>INTERNET</strong>: necesario para consultar la API de emisoras y reproducir audio en streaming.</li>
+        <li><strong>FOREGROUND_SERVICE</strong> y <strong>FOREGROUND_SERVICE_MEDIA_PLAYBACK</strong>: para reproducir audio en segundo plano (Android 8.0+ y Android 14+ respectivamente).</li>
+        <li><strong>POST_NOTIFICATIONS</strong>: para mostrar los controles de reproducción en la notificación del sistema (Android 13+). Es un permiso opcional; si no se concede, la App sigue funcionando sin notificación persistente.</li>
+    </ul>
+    <p>La App <strong>no</strong> solicita permisos de ubicación, contactos, almacenamiento externo, cámara, micrófono, SMS ni teléfono.</p>
+
+    <h2>7. Servicios de terceros</h2>
+    <p>La App no integra SDKs publicitarios, de analítica ni de seguimiento. La única comunicación con servicios externos es la descrita en la sección 4. Cada emisora de radio se rige por la política de privacidad de su operador; al reproducir una emisora, te vinculas a su servidor bajo sus propios términos.</p>
+
+    <h2>8. Menores de edad</h2>
+    <p>La App está dirigida a público general y no está diseñada para recopilar datos de menores de edad. Dado que la App no recopila datos personales, esta distinción es en gran medida académica, pero se respeta el principio de protección reforzada de menores.</p>
+
+    <h2>9. Seguridad</h2>
+    <p>Los datos almacenados localmente en el dispositivo (favoritos, lista negra, última emisora) están protegidos por el sandbox de Android y solo son accesibles por la propia App. La App no transmite estos datos a ningún servidor.</p>
+
+    <h2>10. Cambios a esta política</h2>
+    <p>Si se introducen cambios materiales (por ejemplo, añadir una funcionalidad que sí recopile datos), se actualizará esta política y se modificará la fecha de "Última actualización". El uso continuado de la App tras la publicación de los cambios constituye la aceptación de los mismos. Se recomienda revisar esta página periódicamente.</p>
+
+    <h2>11. Tus derechos</h2>
+    <p>Dependiendo de tu jurisdicción (por ejemplo, RGPD en la UE/EEE, LGPD en Brasil, CCPA en California, Ley 1581 de 2012 en Colombia), puedes tener derechos de acceso, rectificación, supresión, portabilidad y oposición. Como la App no recopila datos personales en servidores propios, el ejercicio de estos derechos se reduce, en la práctica, a:</p>
+    <ul>
+        <li>Eliminar todos los datos locales desinstalando la App.</li>
+        <li>Solicitar información adicional por correo electrónico al Desarrollador.</li>
+    </ul>
+
+    <h2>12. Contacto</h2>
+    <p>Para cualquier consulta sobre esta política o sobre el tratamiento de datos, puedes escribir a: <strong>[tu-email@dominio.com]</strong>.</p>
+</body>
+</html>

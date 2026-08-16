@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
@@ -5,12 +8,17 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) load(FileInputStream(file))
+}
+
 android {
-    namespace = "com.example.shoutcastplayer"
+    namespace = "dev.jape.shoutcastplayer"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.shoutcastplayer"
+        applicationId = "dev.jape.shoutcastplayer"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -22,9 +30,19 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("release.keystore")
+            storePassword = keystoreProperties["storePassword"] as String?
+            keyAlias = (keystoreProperties["keyAlias"] as String?) ?: "upload"
+            keyPassword = keystoreProperties["keyPassword"] as String?
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

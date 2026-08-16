@@ -7,6 +7,7 @@
     <string name="cd_now_playing">Reproduciendo</string>
     <string name="cd_categories">Categorías</string>
     <string name="cd_favorites">Favoritos</string>
+    <string name="cd_more_options">Más opciones</string>
     <string name="search_placeholder">Buscar emisoras o géneros…</string>
     <string name="filter_chip_search">Buscando: %1$s</string>
     <string name="filter_chip_tag">Filtrando por: %1$s</string>
@@ -67,4 +68,22 @@
     <string name="state_error_network">Sin conexión a internet</string>
     <string name="state_empty_search">No se encontraron emisoras para tu búsqueda</string>
     <string name="state_empty_categories">No hay categorías disponibles</string>
+
+    <!-- Blacklist -->
+    <string name="blacklist_title">Emisoras bloqueadas</string>
+    <string name="cd_blacklist">Emisoras bloqueadas</string>
+    <string name="cd_block">Bloquear</string>
+    <string name="cd_unblock">Desbloquear</string>
+    <string name="cd_retry">Reintentar</string>
+    <string name="blacklist_empty">Ninguna emisora bloqueada</string>
+    <string name="blacklist_snackbar_added">Emisora bloqueada</string>
+    <string name="blacklist_snackbar_undo">Deshacer</string>
+    <string name="blacklist_snackbar_removed">Emisora desbloqueada</string>
+    <string name="blacklist_snackbar_retry_failed">Sigue sin funcionar</string>
+    <string name="blacklist_snackbar_blocked_playback">Esta emisora está bloqueada</string>
+    <string name="blacklist_block_dialog_title">¿Bloquear esta emisora?</string>
+    <string name="blacklist_block_dialog_text">«%1$s» dejará de aparecer en las listas. Podrás desbloquearla desde el menú.</string>
+    <string name="blacklist_block_dialog_confirm">Bloquear</string>
+    <string name="blacklist_block_dialog_cancel">Cancelar</string>
+    <string name="blacklist_banner_current">Esta emisora está en la lista negra</string>
 </resources>
