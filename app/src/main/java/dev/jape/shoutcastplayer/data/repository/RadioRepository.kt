@@ -14,6 +14,17 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * One page of stations. [rawCount] is how many items the API returned *before* filtering,
+ * which is what the next offset must advance by; [endReached] is true when the API returned
+ * less than a full page.
+ */
+data class StationPage(
+    val stations: List<StationDto>,
+    val rawCount: Int,
+    val endReached: Boolean
+)
+
 @Singleton
 class RadioRepository @Inject constructor(
     private val api: RadioBrowserApi,
@@ -28,6 +39,7 @@ class RadioRepository @Inject constructor(
 
     private companion object {
         const val MIN_PLAYABLE_BITRATE_KBPS = 64
+        const val PAGE_SIZE = 50
         const val TAGS_CACHE_TTL_MS = 60L * 60L * 1000L
     }
 
@@ -36,6 +48,7 @@ class RadioRepository @Inject constructor(
         blacklistedUuids: Set<String> = emptySet()
     ): List<StationDto> {
         return stations.filter { station ->
+            if (station.stationUuid.isBlank()) return@filter false
             val streamUrl = station.urlResolved.ifBlank { station.url }
             station.stationUuid !in blacklistedUuids &&
                 station.bitrate > MIN_PLAYABLE_BITRATE_KBPS &&
@@ -44,15 +57,23 @@ class RadioRepository @Inject constructor(
         }
     }
 
+    private suspend fun toPage(raw: List<StationDto>): StationPage {
+        val blacklisted = currentBlacklist()
+        return StationPage(
+            stations = filterPlayableStations(raw, blacklisted),
+            rawCount = raw.size,
+            endReached = raw.size < PAGE_SIZE
+        )
+    }
+
     private suspend fun currentBlacklist(): Set<String> =
         blacklistDao.observeUuids().first().toSet()
 
-    suspend fun getTopStations(offset: Int = 0): Result<List<StationDto>> {
+    suspend fun getTopStations(offset: Int = 0): Result<StationPage> {
         return try {
-            val blacklisted = currentBlacklist()
-            val stations = filterPlayableStations(api.getTopStations(offset = offset), blacklisted)
-            Log.d("SHOUTCAST", "RadioRepository: Fetched ${stations.size} top stations offset=$offset (filtered, blacklisted=${blacklisted.size})")
-            Result.success(stations)
+            val page = toPage(api.getTopStations(limit = PAGE_SIZE, offset = offset))
+            Log.d("SHOUTCAST", "RadioRepository: Fetched top stations offset=$offset raw=${page.rawCount} kept=${page.stations.size}")
+            Result.success(page)
         } catch (e: CancellationException) {
             Log.i("SHOUTCAST", "top stations cancelled")
             throw e
@@ -92,11 +113,9 @@ class RadioRepository @Inject constructor(
         }
     }
 
-    suspend fun getStationsByTag(tag: String, offset: Int = 0): Result<List<StationDto>> {
+    suspend fun getStationsByTag(tag: String, offset: Int = 0): Result<StationPage> {
         return try {
-            val blacklisted = currentBlacklist()
-            val stations = filterPlayableStations(api.getStationsByTag(tag = tag, offset = offset), blacklisted)
-            Result.success(stations)
+            Result.success(toPage(api.getStationsByTag(tag = tag, limit = PAGE_SIZE, offset = offset)))
         } catch (e: CancellationException) {
             Log.i("SHOUTCAST", "stations-by-tag cancelled")
             throw e
@@ -105,11 +124,9 @@ class RadioRepository @Inject constructor(
         }
     }
 
-    suspend fun searchStations(name: String, offset: Int = 0): Result<List<StationDto>> {
+    suspend fun searchStations(name: String, offset: Int = 0): Result<StationPage> {
         return try {
-            val blacklisted = currentBlacklist()
-            val stations = filterPlayableStations(api.searchStations(name = name, offset = offset), blacklisted)
-            Result.success(stations)
+            Result.success(toPage(api.searchStations(name = name, limit = PAGE_SIZE, offset = offset)))
         } catch (e: CancellationException) {
             Log.i("SHOUTCAST", "search cancelled")
             throw e
@@ -125,7 +142,7 @@ class RadioRepository @Inject constructor(
             return Result.success(cached.tags)
         }
         return try {
-            val tags = api.getTags()
+            val tags = api.getTags().filter { it.name.isNotBlank() }
             tagsCache = CachedTags(tags, System.currentTimeMillis())
             Log.d("SHOUTCAST", "RadioRepository: Fetched ${tags.size} tags (cache miss)")
             Result.success(tags)

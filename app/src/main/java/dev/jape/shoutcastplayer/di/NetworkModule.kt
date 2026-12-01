@@ -1,7 +1,12 @@
 package dev.jape.shoutcastplayer.di
 
 import dev.jape.shoutcastplayer.BuildConfig
+import com.google.gson.GsonBuilder
 import dev.jape.shoutcastplayer.data.api.RadioBrowserApi
+import dev.jape.shoutcastplayer.data.model.StationDto
+import dev.jape.shoutcastplayer.data.model.StationDtoDeserializer
+import dev.jape.shoutcastplayer.data.model.TagDto
+import dev.jape.shoutcastplayer.data.model.TagDtoDeserializer
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -45,10 +50,14 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        val gson = GsonBuilder()
+            .registerTypeAdapter(StationDto::class.java, StationDtoDeserializer())
+            .registerTypeAdapter(TagDto::class.java, TagDtoDeserializer())
+            .create()
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
     }
 

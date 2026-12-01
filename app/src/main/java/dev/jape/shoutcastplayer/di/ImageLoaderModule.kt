@@ -11,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import javax.inject.Singleton
 
 @Module
@@ -23,8 +24,13 @@ object ImageLoaderModule {
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient
     ): ImageLoader {
+        // Reuse the connection pool and User-Agent, but drop body logging: at Level.BODY the
+        // interceptor buffers every image fully in memory just to log it.
+        val imageClient = okHttpClient.newBuilder()
+            .apply { interceptors().removeAll { it is HttpLoggingInterceptor } }
+            .build()
         return ImageLoader.Builder(context)
-            .okHttpClient(okHttpClient)
+            .okHttpClient(imageClient)
             .memoryCache {
                 MemoryCache.Builder(context)
                     .maxSizePercent(0.10)

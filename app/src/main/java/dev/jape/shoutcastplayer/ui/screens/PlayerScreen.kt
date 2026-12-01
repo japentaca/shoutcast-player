@@ -101,7 +101,7 @@ fun PlayerScreen(
         ) {
             if (isCurrentBlacklisted && currentStation != null) {
                 BlacklistBanner(
-                    onRemove = { blacklistViewModel.remove(currentStation!!.stationUuid) }
+                    onRemove = { currentStation?.let { blacklistViewModel.remove(it.stationUuid) } }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }

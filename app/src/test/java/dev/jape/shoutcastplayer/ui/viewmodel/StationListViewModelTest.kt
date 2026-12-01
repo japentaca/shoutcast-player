@@ -3,6 +3,8 @@ package dev.jape.shoutcastplayer.ui.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import dev.jape.shoutcastplayer.data.api.RadioBrowserApi
+import dev.jape.shoutcastplayer.data.db.BlacklistDao
+import dev.jape.shoutcastplayer.data.db.BlacklistedStation
 import dev.jape.shoutcastplayer.data.db.FavoriteStation
 import dev.jape.shoutcastplayer.data.db.FavoritesDao
 import dev.jape.shoutcastplayer.data.model.StationDto
@@ -36,6 +38,15 @@ class StationListViewModelTest {
         override suspend fun insertFavorite(station: FavoriteStation) {}
         override suspend fun deleteFavorite(station: FavoriteStation) {}
         override suspend fun deleteFavoriteById(uuid: String) {}
+    }
+
+    private class FakeBlacklistDao : BlacklistDao {
+        override fun observeAll(): Flow<List<BlacklistedStation>> = flowOf(emptyList())
+        override fun observeUuids(): Flow<List<String>> = flowOf(emptyList())
+        override suspend fun getById(uuid: String): BlacklistedStation? = null
+        override suspend fun isBlacklisted(uuid: String): Boolean = false
+        override suspend fun insert(station: BlacklistedStation) {}
+        override suspend fun deleteById(uuid: String) {}
     }
 
     private class FakeApi(
@@ -117,7 +128,7 @@ class StationListViewModelTest {
     fun `init loads top stations and transitions Loading to Content`() = runTest(dispatcher) {
         val api = FakeApi(top = listOf(station("a"), station("b")))
         val vm = StationListViewModel(
-            repository = RadioRepository(api, FakeFavoritesDao()),
+            repository = RadioRepository(api, FakeFavoritesDao(), FakeBlacklistDao()),
             savedStateHandle = SavedStateHandle()
         )
 
@@ -135,7 +146,7 @@ class StationListViewModelTest {
     fun `searchStations debounces and transitions Loading to Content`() = runTest(dispatcher) {
         val api = FakeApi(search = mapOf("rock" to listOf(station("r1"), station("r2"))))
         val vm = StationListViewModel(
-            repository = RadioRepository(api, FakeFavoritesDao()),
+            repository = RadioRepository(api, FakeFavoritesDao(), FakeBlacklistDao()),
             savedStateHandle = SavedStateHandle()
         )
         advanceUntilIdle()
@@ -158,7 +169,7 @@ class StationListViewModelTest {
     fun `searchStations failure transitions Loading to Error`() = runTest(dispatcher) {
         val api = FakeApi(failSearch = "boom")
         val vm = StationListViewModel(
-            repository = RadioRepository(api, FakeFavoritesDao()),
+            repository = RadioRepository(api, FakeFavoritesDao(), FakeBlacklistDao()),
             savedStateHandle = SavedStateHandle()
         )
         advanceUntilIdle()
@@ -175,7 +186,7 @@ class StationListViewModelTest {
     fun `loadTags transitions Loading to Content`() = runTest(dispatcher) {
         val api = FakeApi(tags = listOf(tag("rock"), tag("jazz")))
         val vm = StationListViewModel(
-            repository = RadioRepository(api, FakeFavoritesDao()),
+            repository = RadioRepository(api, FakeFavoritesDao(), FakeBlacklistDao()),
             savedStateHandle = SavedStateHandle()
         )
         advanceUntilIdle()
@@ -186,5 +197,47 @@ class StationListViewModelTest {
         val state = vm.tagsLoadState.value
         assertTrue("expected Content, got $state", state is LoadState.Content)
         assertEquals(2, (state as LoadState.Content).data.size)
+    }
+
+    /** Top list backed by a "server" of [total] stations where every 3rd one is not playable. */
+    private class PagedTopApi(private val total: Int) : RadioBrowserApi {
+        val requestedOffsets = mutableListOf<Int>()
+        override suspend fun getTopStations(limit: Int, offset: Int, hideBroken: Boolean, isHttps: Boolean): List<StationDto> {
+            requestedOffsets += offset
+            return (offset until minOf(offset + limit, total)).map { i ->
+                StationDto(
+                    stationUuid = "s$i", name = "S$i",
+                    url = if (i % 3 == 0) "http://x/$i" else "https://x/$i", urlResolved = "",
+                    homepage = "", favicon = "", tags = "", country = "", state = "", language = "",
+                    votes = 0, codec = "MP3", bitrate = 128, lastCheckOk = 1
+                )
+            }
+        }
+        override suspend fun getStationsByTag(tag: String, limit: Int, offset: Int, order: String, reverse: Boolean, hideBroken: Boolean, isHttps: Boolean) = emptyList<StationDto>()
+        override suspend fun searchStations(name: String, limit: Int, offset: Int, order: String, reverse: Boolean, hideBroken: Boolean, isHttps: Boolean) = emptyList<StationDto>()
+        override suspend fun getStationByUuid(uuid: String) = emptyList<StationDto>()
+        override suspend fun getTags(order: String, reverse: Boolean, hideBroken: Boolean, limit: Int) = emptyList<TagDto>()
+    }
+
+    @Test
+    fun `loadMore advances offset by unfiltered page size and stops at the end`() = runTest(dispatcher) {
+        val api = PagedTopApi(total = 120)
+        val vm = StationListViewModel(
+            repository = RadioRepository(api, FakeFavoritesDao(), FakeBlacklistDao()),
+            savedStateHandle = SavedStateHandle()
+        )
+        advanceUntilIdle()
+        vm.loadMore()
+        advanceUntilIdle()
+        vm.loadMore()
+        advanceUntilIdle()
+        vm.loadMore() // no-op: end reached
+        advanceUntilIdle()
+
+        assertEquals(listOf(0, 50, 100), api.requestedOffsets)
+        assertEquals(false, vm.hasMore.value)
+        // 120 stations, 40 of them (i % 3 == 0) filtered out, no duplicates, none skipped
+        assertEquals(80, vm.stations.value.size)
+        assertEquals(80, vm.stations.value.map { it.stationUuid }.toSet().size)
     }
 }

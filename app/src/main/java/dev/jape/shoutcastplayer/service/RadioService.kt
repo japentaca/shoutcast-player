@@ -3,6 +3,7 @@ package dev.jape.shoutcastplayer.service
 import android.content.Intent
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -16,7 +17,11 @@ import javax.inject.Inject
 class RadioService : MediaSessionService() {
 
     @Inject
-    lateinit var player: ExoPlayer
+    lateinit var audioAttributes: AudioAttributes
+
+    // Owned by this service: created in onCreate, released in onDestroy. It must NOT be a
+    // Hilt singleton, otherwise a recreated service would get an already-released player.
+    private var player: ExoPlayer? = null
 
     private var mediaSession: MediaSession? = null
     private var notificationProvider: DefaultMediaNotificationProvider? = null
@@ -32,7 +37,12 @@ class RadioService : MediaSessionService() {
 
         super.onCreate()
 
-        mediaSession = MediaSession.Builder(this, player).build()
+        val exoPlayer = ExoPlayer.Builder(this)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
+            .build()
+        player = exoPlayer
+        mediaSession = MediaSession.Builder(this, exoPlayer).build()
 
         Log.d("SHOUTCAST", "RadioService onCreate: session+provider ready (channel=$RADIO_CHANNEL_ID)")
     }
@@ -59,7 +69,8 @@ class RadioService : MediaSessionService() {
             mediaSession = null
         }
         notificationProvider = null
-        player.release()
+        player?.release()
+        player = null
         super.onDestroy()
     }
 
