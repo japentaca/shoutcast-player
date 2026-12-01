@@ -68,6 +68,11 @@ keystore.properties
 # Google Services (e.g. APIs or Firebase)
 google-services.json
 
+# Service account / API credentials
+*-service-account*.json
+*-[0-9a-f]*-[0-9a-f]*.json
+noted-episode-*.json
+
 # Freeline
 freeline_project_description.json
 freeline_project_description.xml
